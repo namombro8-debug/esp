@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; style-src 'unsafe-inline'; connect-src https://cdn.jsdelivr.net https://storage.googleapis.com; worker-src blob:; img-src data: blob:; media-src blob:;">
+<title>Fitness Pose · Live form</title>
+<style>
+:root{color-scheme:dark;--bg:#101713;--panel:#1a241f;--line:#33443a;--green:#b8f378;--muted:#aab8ae;font-family:system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f0f4f0}main{max-width:780px;margin:auto;padding:20px 16px 32px}header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:24px}.brand{font-size:15px;font-weight:750;letter-spacing:.035em}.brand span{color:var(--green)}.privacy{font-size:12px;color:var(--muted);border:1px solid var(--line);padding:6px 10px;border-radius:20px}h1{font-size:clamp(28px,7vw,42px);letter-spacing:-.04em;margin:0 0 8px}p{line-height:1.6;margin:0;color:var(--muted);font-size:14px}.status{display:flex;align-items:center;gap:8px;min-height:48px;font-size:14px;padding:8px 2px}.dot{width:9px;height:9px;border-radius:50%;background:#8d9d93;flex:none}.status[data-mode=live] .dot{background:var(--green);box-shadow:0 0 10px #b8f37880}.status[data-mode=error] .dot{background:#ff9a82}.stage{position:relative;background:#090e0b;border:1px solid var(--line);border-radius:18px;overflow:hidden;aspect-ratio:4/3}.camera{position:absolute;inset:0;display:none}.stage.active .camera{display:block}.camera video,.camera canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}.camera canvas{pointer-events:none}.camera.mirror{transform:scaleX(-1)}.empty{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:24px;gap:14px}.empty svg{margin:auto;width:112px;height:144px}.stage.active .empty{display:none}.empty strong{font-size:18px}.controls{display:grid;gap:12px;margin-top:16px}.selection{display:grid;grid-template-columns:1fr 1fr;gap:8px}.selection label{position:relative;cursor:pointer}.selection input{position:absolute;opacity:0;width:1px;height:1px}.selection span{display:block;text-align:center;padding:14px 8px;border:1px solid var(--line);border-radius:12px;color:var(--muted);font-size:14px}.selection input:checked+span{border-color:var(--green);background:#263725;color:var(--green)}.selection input:focus-visible+span{outline:2px solid white;outline-offset:2px}.selection input:disabled+span{opacity:.5;cursor:not-allowed}.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}button{font:inherit;font-weight:700;min-height:50px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:white;cursor:pointer}button.primary{background:var(--green);color:#182513;border-color:var(--green)}button:disabled{opacity:.38;cursor:not-allowed}button:focus-visible{outline:2px solid white;outline-offset:2px}.consent{display:flex;align-items:flex-start;gap:10px;color:var(--muted);font-size:14px;line-height:1.5;padding:7px 2px}.consent input{width:20px;height:20px;accent-color:var(--green);margin:0;flex:none}details{margin-top:24px;border-top:1px solid var(--line);padding-top:16px}summary{font-weight:650;cursor:pointer}ol{padding-left:22px;color:var(--muted);font-size:14px;line-height:1.7}a{color:var(--green)}.foot{margin-top:16px;font-size:12px}
+</style>
+</head>
+<body>
+<main>
+<header><div class="brand"><span>●</span> FITNESS POSE</div><div class="privacy">On-device processing</div></header>
+<h1>Live form check</h1>
+<p>See your body joints and movement as you practice. Designed for one consenting person in view.</p>
+<div class="status" id="status" role="status" data-mode="idle"><span class="dot"></span><span id="message">Camera off</span></div>
+<div class="stage" id="stage">
+<div class="empty"><svg viewBox="0 0 112 144" aria-hidden="true" fill="none" stroke="#b8f378" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="56" cy="16" r="11"/><path d="M56 27V39 M35 42H77 M35 42L21 66L13 85 M77 42L91 66L99 85 M35 42L42 87H70L77 42 M42 87L35 111L31 137 M70 87L77 111L81 137"/><g fill="#b8f378" stroke="none"><circle cx="35" cy="42" r="4"/><circle cx="77" cy="42" r="4"/><circle cx="21" cy="66" r="4"/><circle cx="91" cy="66" r="4"/><circle cx="42" cy="87" r="4"/><circle cx="70" cy="87" r="4"/><circle cx="35" cy="111" r="4"/><circle cx="77" cy="111" r="4"/></g></svg><strong>Ready when you are</strong><p>Start the camera to see your skeleton.</p></div>
+<div class="camera" id="camera"><video id="video" autoplay muted playsinline disablepictureinpicture></video><canvas id="overlay" aria-hidden="true"></canvas></div>
+</div>
+<div class="controls">
+<div class="selection" role="group" aria-label="Camera selection"><label><input type="radio" name="facing" value="user" checked><span>Front camera</span></label><label><input type="radio" name="facing" value="environment"><span>Rear camera</span></label></div>
+<label class="consent"><input type="checkbox" id="consent"><span>I am using this camera for my own fitness practice or with the consent of the person in view.</span></label>
+<div class="actions"><button type="button" class="primary" id="start" disabled>Start camera</button><button type="button" id="stop" disabled>Stop camera</button></div>
+</div>
+<details><summary>Setup &amp; troubleshooting</summary><ol><li>Open this HTML file in Android Chrome. If the file preview blocks camera access, host the unchanged file on an HTTPS web host (for example, GitHub Pages).</li><li>Connect to the internet to download the pose model and runtime when you start. Frames are processed on this device, not uploaded by this app.</li><li>Choose the front or rear camera, confirm consent, then select Start camera and allow camera access.</li><li>Fit your whole body in the image and practice in a well-lit, unobstructed space.</li><li>To change cameras, stop first, select the other camera, then start again.</li><li>Select Stop before leaving. Switching away from the page also stops the camera.</li></ol><p>If the model fails to load, check internet access and retry. If permissions were denied, enable the camera in Chrome site settings. This is a fitness prototype, not a medical assessment.</p></details>
+<p class="foot">No recording, remote camera feeds, identity recognition, or remote tracking. External model and runtime downloads are required.</p>
+</main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const video=$("video"),canvas=$("overlay"),ctx=canvas.getContext("2d"),stage=$("stage"),camera=$("camera"),start=$("start"),stop=$("stop"),consent=$("consent");
+const VERSION="0.10.21", BASE="https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@"+VERSION;
+const MODEL="https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task";
+const EDGES=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28],[27,29],[29,31],[28,30],[30,32],[0,7],[0,8]];
+let stream=null,pose=null,raf=0,epoch=0,phase="idle",lastVideo=-1,lastRun=0;
+function status(msg,mode="idle"){ $("message").textContent=msg;$("status").dataset.mode=mode; }
+function controls(){ start.disabled=phase!=="idle"||!consent.checked;stop.disabled=phase==="idle";document.querySelectorAll("[name=facing]").forEach(e=>e.disabled=phase!=="idle"); }
+function clear(){ctx.clearRect(0,0,canvas.width,canvas.height);}
+function halt(message="Camera off",mode="idle"){
+ ++epoch;phase="idle";cancelAnimationFrame(raf);raf=0;
+ if(stream) stream.getTracks().forEach(t=>t.stop());stream=null;video.pause();video.srcObject=null;
+ if(pose){try{pose.close();}catch(_){}pose=null;}
+ clear();stage.classList.remove("active");controls();status(message,mode);
+}
+async function loadPose(){
+ const {FilesetResolver,PoseLandmarker}=await import(BASE+"/vision_bundle.mjs");
+ const files=await FilesetResolver.forVisionTasks(BASE+"/wasm");
+ const options=delegate=>({baseOptions:{modelAssetPath:MODEL,delegate},runningMode:"VIDEO",numPoses:1,minPoseDetectionConfidence:.6,minPosePresenceConfidence:.6,minTrackingConfidence:.6});
+ try{return await PoseLandmarker.createFromOptions(files,options("GPU"));}
+ catch(_){return await PoseLandmarker.createFromOptions(files,options("CPU"));}
+}
+function draw(points){
+ clear();if(!points)return;
+ const w=canvas.width,h=canvas.height,scale=Math.max(1,Math.min(w,h)/420);
+ const good=i=>{const p=points[i];return p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&(p.visibility??1)>=.55&&p.x>=0&&p.x<=1&&p.y>=0&&p.y<=1};
+ ctx.strokeStyle="#b8f378";ctx.lineWidth=3*scale;ctx.lineCap="round";ctx.lineJoin="round";
+ for(const [a,b] of EDGES){if(!good(a)||!good(b))continue;ctx.beginPath();ctx.moveTo(points[a].x*w,points[a].y*h);ctx.lineTo(points[b].x*w,points[b].y*h);ctx.stroke();}
+ for(const i of new Set(EDGES.flat())){if(!good(i))continue;ctx.beginPath();ctx.arc(points[i].x*w,points[i].y*h,4*scale,0,Math.PI*2);ctx.fillStyle="#f7ffeb";ctx.fill();ctx.stroke();}
+}
+function loop(token){
+ if(token!==epoch||phase!=="live")return;
+ try{
+ const now=performance.now();
+ if(video.readyState>=2&&video.currentTime!==lastVideo&&now-lastRun>=66){
+ lastVideo=video.currentTime;lastRun=now;
+ if(canvas.width!==video.videoWidth||canvas.height!==video.videoHeight){canvas.width=video.videoWidth;canvas.height=video.videoHeight;}
+ const result=pose.detectForVideo(video,now);const points=result.landmarks?.[0];draw(points);
+ status(points?"Live · Pose visible":"Live · Step into view","live");
+ }
+ raf=requestAnimationFrame(()=>loop(token));
+ }catch(err){console.error(err);halt("Pose processing failed. Stop and retry.","error");}
+}
+function errorMessage(err){switch(err?.name){case "NotAllowedError":return "Camera permission denied. Check Chrome settings.";case "NotFoundError":return "No camera found.";case "OverconstrainedError":return "Selected camera is unavailable. Try the other camera.";case "NotReadableError":return "Camera busy or unavailable. Close other camera apps.";default:return "Could not start. Check internet, camera permissions and HTTPS, then retry.";}}
+async function begin(){
+ if(phase!=="idle"||!consent.checked)return;
+ if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia){status("Camera requires a supported secure page. Open in Chrome over HTTPS.","error");return;}
+ const token=++epoch;phase="loading";controls();status("Preparing pose model…");
+ try{
+ // Download model before opening camera; a cancelled load never starts the camera.
+ const detector=await loadPose();
+ if(token!==epoch){detector.close();return;}pose=detector;
+ status("Waiting for camera permission…");
+ const facing=document.querySelector("[name=facing]:checked").value;
+ const input=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{exact:facing},width:{ideal:640},height:{ideal:480},frameRate:{ideal:24,max:30}}});
+ if(token!==epoch){input.getTracks().forEach(t=>t.stop());return;}
+ stream=input;input.getVideoTracks().forEach(t=>t.addEventListener("ended",()=>{if(token===epoch)halt("Camera connection ended.","error");},{once:true}));
+ video.srcObject=input;await video.play();
+ if(token!==epoch)return;
+ if(!video.videoWidth||!video.videoHeight)throw new Error("No video dimensions");
+ camera.classList.toggle("mirror",facing==="user");canvas.width=video.videoWidth;canvas.height=video.videoHeight;
+ stage.style.aspectRatio=video.videoWidth+"/"+video.videoHeight;
+ stage.classList.add("active");phase="live";lastVideo=-1;lastRun=0;controls();status("Live · Looking for pose","live");loop(token);
+ }catch(err){if(token===epoch){console.error(err);halt(errorMessage(err),"error");}}
+}
+start.addEventListener("click",begin);stop.addEventListener("click",()=>halt());
+consent.addEventListener("change",()=>{if(!consent.checked&&phase!=="idle")halt();controls();});
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&phase!=="idle")halt("Camera stopped when you left the page.");});
+window.addEventListener("pagehide",()=>halt());
+controls();
+</script>
+</body>
+</html>
